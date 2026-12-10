@@ -41,9 +41,16 @@ public class CartController {
     }
 
     @PostMapping("/add")
-    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(HttpStatus.OK)
     public CartItemResponse add(@Valid @RequestBody AddItemRequest request) {
         CartItem item = cartService.addItem(request.customerId(), request.cartId(), request.itemId());
+        return new CartItemResponse(item.getCartId(), item.getSkuId());
+    }
+
+    @PostMapping("/create_redis")
+    @ResponseStatus(HttpStatus.OK)
+    public CartItemResponse add_redis(@Valid @RequestBody AddItemRequest request) {
+        CartItem item = cartService.addItemRedis(request.customerId(), request.cartId(), request.itemId());
         return new CartItemResponse(item.getCartId(), item.getSkuId());
     }
 }
