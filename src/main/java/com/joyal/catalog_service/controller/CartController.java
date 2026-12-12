@@ -2,12 +2,14 @@ package com.joyal.catalog_service.controller;
 
 import com.joyal.catalog_service.model.Cart;
 import com.joyal.catalog_service.model.CartItem;
+import com.joyal.catalog_service.model.CartLine;
 import com.joyal.catalog_service.service.CartService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -53,4 +55,24 @@ public class CartController {
         CartItem item = cartService.addItemRedis(request.customerId(), request.cartId(), request.itemId());
         return new CartItemResponse(item.getCartId(), item.getSkuId());
     }
+
+    @GetMapping("/get_redis")
+    @ResponseStatus(HttpStatus.OK)
+    public CartProcessedResponse get_redis(@RequestHeader("X-Customer-Id") @NotNull UUID customerId,
+                                           @RequestHeader("X-Cart-Id") @NotNull UUID cartId) {
+        List<CartLine> lines = cartService.getCartRedis(customerId, cartId);
+
+        List<CartLineResponse> items = lines.stream()
+                .map(l -> new CartLineResponse(l.itemId(), l.quantity(), l.price(), l.lineTotal()))
+                .toList();
+
+        double total = items.stream()
+                .mapToDouble(CartLineResponse::lineTotal)
+                .sum();
+
+        return new CartProcessedResponse(cartId, items, total);
+    }
+    public record CartLineResponse(UUID itemId, long quantity, double price, double lineTotal) {}
+
+    public record CartProcessedResponse(UUID cartId, List<CartLineResponse> items, double total) {}
 }

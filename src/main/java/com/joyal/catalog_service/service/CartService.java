@@ -1,16 +1,18 @@
 package com.joyal.catalog_service.service;
 
-import com.joyal.catalog_service.dao.CartDao;
-import com.joyal.catalog_service.dao.CartItemDao;
-import com.joyal.catalog_service.dao.SkuDao;
-import com.joyal.catalog_service.dao.UserDao;
+import com.joyal.catalog_service.dao.*;
 import com.joyal.catalog_service.model.Cart;
 import com.joyal.catalog_service.model.CartItem;
+import com.joyal.catalog_service.model.CartLine;
 import com.joyal.catalog_service.model.Sku;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.time.Duration;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -22,14 +24,16 @@ public class CartService {
     private final UserDao userDao;
     private final CartDao cartDao;
     private final CartItemDao cartItemDao;
+    private final ProductDao productDao;
     private final SkuDao skuDao;
     private final StringRedisTemplate redis;
     private static final Duration CART_TTL = Duration.ofDays(7);
 
-    public CartService(UserDao userDao, CartDao cartDao, CartItemDao cartItemDao, SkuDao skuDao,StringRedisTemplate redis ) {
+    public CartService(UserDao userDao, CartDao cartDao, CartItemDao cartItemDao, ProductDao productDao, SkuDao skuDao, StringRedisTemplate redis ) {
         this.userDao = userDao;
         this.cartDao = cartDao;
         this.cartItemDao = cartItemDao;
+        this.productDao = productDao;
         this.skuDao = skuDao;
         this.redis = redis;
     }
@@ -72,5 +76,21 @@ public class CartService {
         redis.expire(key, CART_TTL);
 
         return new CartItem(cartId, itemId);
+    }
+
+    public ArrayList<CartLine> getCartRedis(@NotNull UUID customerId, @NotNull UUID cartId) {
+        String key = "cart:" + customerId + ":" + cartId;
+
+        Map<Object, Object> entries = redis.opsForHash().entries(key);
+
+        ArrayList<CartLine> lines = new ArrayList<>();
+        for (Map.Entry<Object,Object> entry : entries.entrySet()){
+            UUID skuId = UUID.fromString(entry.getKey().toString());
+            long quantity = Long.parseLong(entry.getValue().toString());
+            Double price = productDao.findPriceById(skuId);
+            lines.add(new CartLine(skuId,quantity,price));
+        }
+
+        return lines;
     }
 }

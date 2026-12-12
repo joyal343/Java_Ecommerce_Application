@@ -6,8 +6,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
-public interface ProductDao extends JpaRepository<Product,Integer> {
+public interface ProductDao extends JpaRepository<Product, UUID> {
     @Query(value = """
         SELECT * FROM product p
         WHERE (:category IS NULL OR LOWER(p.category) = LOWER(:category))
@@ -22,4 +24,7 @@ public interface ProductDao extends JpaRepository<Product,Integer> {
             @Param("minprice") Double minprice,
             @Param("maxprice") Double maxprice
     );
+
+    @Query("SELECT p.price FROM Product p WHERE p.id = :id")
+    Double findPriceById(@Param("id") UUID id);
 }
