@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -27,7 +28,7 @@ public class CatalogService {
         return "Hello  from the depths of logic";
     }
 
-    public ResponseEntity<List<Product>> getFilteredProducts(String category, String brand, Double minPrice, Double maxPrice) {
+    public ResponseEntity<List<Product>> getFilteredProducts(String category, String brand, BigDecimal minPrice, BigDecimal maxPrice) {
         List<Product> products = productDao.filterProducts(category,brand,minPrice,maxPrice);
         return new ResponseEntity<>(products,HttpStatus.OK);
     }

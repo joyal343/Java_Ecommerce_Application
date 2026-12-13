@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -87,7 +88,7 @@ public class CartService {
         for (Map.Entry<Object,Object> entry : entries.entrySet()){
             UUID skuId = UUID.fromString(entry.getKey().toString());
             long quantity = Long.parseLong(entry.getValue().toString());
-            Double price = productDao.findPriceById(skuId);
+            BigDecimal price = productDao.findPriceById(skuId);
             lines.add(new CartLine(skuId,quantity,price));
         }
 

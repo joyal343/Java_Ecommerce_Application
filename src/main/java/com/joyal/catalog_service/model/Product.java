@@ -1,9 +1,11 @@
 package com.joyal.catalog_service.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -22,7 +24,8 @@ public class Product {
 
     private String brand;
 
-    private Double price;
+    @Column(nullable = false, precision = 19, scale = 4)
+    private BigDecimal price;
 
     private boolean isActive;
 

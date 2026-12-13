@@ -5,8 +5,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface ProductDao extends JpaRepository<Product, UUID> {
@@ -21,10 +21,10 @@ public interface ProductDao extends JpaRepository<Product, UUID> {
     List<Product> filterProducts(
             @Param("category") String category,
             @Param("brand") String brand,
-            @Param("minprice") Double minprice,
-            @Param("maxprice") Double maxprice
+            @Param("minprice") BigDecimal minprice,
+            @Param("maxprice") BigDecimal maxprice
     );
 
     @Query("SELECT p.price FROM Product p WHERE p.id = :id")
-    Double findPriceById(@Param("id") UUID id);
+    BigDecimal findPriceById(@Param("id") UUID id);
 }

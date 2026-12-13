@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -71,13 +72,13 @@ public class CartController {
                 .map(l -> new CartLineResponse(l.itemId(), l.quantity(), l.price(), l.lineTotal()))
                 .toList();
 
-        double total = items.stream()
-                .mapToDouble(CartLineResponse::lineTotal)
-                .sum();
+        BigDecimal total = lines.stream()
+                .map(CartLine::lineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new CartProcessedResponse(cartId, items, total);
     }
-    public record CartLineResponse(UUID itemId, long quantity, double price, double lineTotal) {}
+    public record CartLineResponse(UUID itemId, long quantity, BigDecimal price, BigDecimal lineTotal) {}
 
-    public record CartProcessedResponse(UUID cartId, List<CartLineResponse> items, double total) {}
+    public record CartProcessedResponse(UUID cartId, List<CartLineResponse> items, BigDecimal total) {}
 }
