@@ -1,0 +1,1 @@
+Angular Makes sure that the styles created within a component stay within a component itself
