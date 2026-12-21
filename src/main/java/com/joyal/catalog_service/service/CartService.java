@@ -6,15 +6,14 @@ import com.joyal.catalog_service.model.CartItem;
 import com.joyal.catalog_service.model.CartLine;
 import com.joyal.catalog_service.model.Sku;
 import jakarta.validation.constraints.NotNull;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.time.Duration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
@@ -67,16 +66,28 @@ public class CartService {
         return cartItemDao.save(new CartItem(cartId, skuId));
     }
 
-    public CartItem addItemRedis(@NotNull UUID customerId, @NotNull UUID cartId, @NotNull UUID itemId) {
+    private static final int MAX_QUANTITY = 1000;
+
+    private static final RedisScript<Long> ADD_ITEM =
+            RedisScript.of(new ClassPathResource("scripts/add_item.lua"), Long.class);
+
+    public CartItem addItemRedis(UUID customerId, UUID cartId, UUID skuId) {
+        if (!skuDao.existsByIdAndActiveTrue(skuId)) {   // your DB check
+            throw new IllegalArgumentException("Unknown product: " + skuId);
+        }
+
         String key = "cart:" + customerId + ":" + cartId;
 
-        // Atomically add 1 to this item's quantity (creates the hash/field if missing)
-        redis.opsForHash().increment(key, itemId.toString(), 1);
+        Long qty = redis.execute(ADD_ITEM, List.of(key),
+                skuId.toString(),
+                String.valueOf(MAX_QUANTITY),
+                String.valueOf(CART_TTL.toSeconds()));
 
-        // Refresh the cart's expiry so abandoned carts clean themselves up
-        redis.expire(key, CART_TTL);
+        if (qty == -1) {
+            throw new IllegalStateException("Quantity limit reached for " + skuId);
+        }
 
-        return new CartItem(cartId, itemId);
+        return new CartItem(cartId, skuId);
     }
 
     public ArrayList<CartLine> getCartRedis(@NotNull UUID customerId, @NotNull UUID cartId) {
