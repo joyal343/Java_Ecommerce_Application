@@ -66,16 +66,32 @@ public class CartService {
         return cartItemDao.save(new CartItem(cartId, skuId));
     }
 
-    private static final int MAX_QUANTITY = 1000;
+    private static final int MAX_QUANTITY = 10;
 
     private static final RedisScript<Long> ADD_ITEM =
             RedisScript.of(new ClassPathResource("scripts/add_item.lua"), Long.class);
+    // -- Test V1 --
 
-    public CartItem addItemRedis(UUID customerId, UUID cartId, UUID skuId) {
-        if (!skuDao.existsByIdAndActiveTrue(skuId)) {   // your DB check
-            throw new IllegalArgumentException("Unknown product: " + skuId);
+    public CartItem addItemRedis_v1(UUID customerId, UUID cartId, UUID skuId) {
+        String key = "cart:" + customerId + ":" + cartId;
+        String field = skuId.toString();
+
+        // Get the current quantity from Redis (null if the item isn't in the cart yet)
+        Object value = redis.opsForHash().get(key, field);
+        int currentQuantity = value == null ? 0 : Integer.parseInt(value.toString());
+        System.out.println(Thread.currentThread().getName());
+        if (currentQuantity >= MAX_QUANTITY) {
+            throw new IllegalStateException(
+                    "Maximum quantity of " + MAX_QUANTITY + " reached for SKU " + skuId);
         }
 
+        redis.opsForHash().increment(key, field, 1);
+        redis.expire(key, CART_TTL);
+
+        return new CartItem(cartId, skuId);
+    }
+
+    public CartItem addItemRedis_v2(UUID customerId, UUID cartId, UUID skuId) {
         String key = "cart:" + customerId + ":" + cartId;
 
         Long qty = redis.execute(ADD_ITEM, List.of(key),
@@ -89,6 +105,21 @@ public class CartService {
 
         return new CartItem(cartId, skuId);
     }
+
+     // -- Version 1.0 (MVP) --
+     public CartItem updateItemRedis_v1(UUID customerId, UUID cartId, UUID skuId, long quantity) {
+         String key = "cart:" + customerId + ":" + cartId;
+
+         if (quantity <= 0) {
+             // delete k v pair in hashmap where k = 2nd Param
+             redis.opsForHash().delete(key, skuId.toString());
+         } else {
+             // sets Value of hashkey - 2nd param to value of 3rd param
+             redis.opsForHash().put(key, skuId.toString(), String.valueOf(quantity));
+         }
+
+         return new CartItem(cartId, skuId);
+     }
 
     public ArrayList<CartLine> getCartRedis(@NotNull UUID customerId, @NotNull UUID cartId) {
         String key = "cart:" + customerId + ":" + cartId;

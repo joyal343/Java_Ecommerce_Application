@@ -52,17 +52,38 @@ public class CartController {
         return new CartItemResponse(item.getCartId(), item.getSkuId());
     }
 
-    public record RedisAddItemRequest(@NotNull UUID cartId, @NotNull UUID itemId) {}
+    public record RedisAddItemRequest(@NotNull UUID cartId, @NotNull UUID itemId, long quantity) {}
 
-    @PostMapping("/create_redis")
+    @PostMapping("/test/v1/redis/add")
     @ResponseStatus(HttpStatus.OK)
-    public CartItemResponse add_redis(@AuthenticationPrincipal AppUser user,
+    public CartItemResponse add_redis_test_v1(@AuthenticationPrincipal AppUser user,
                                       @Valid @RequestBody RedisAddItemRequest request) {
-        CartItem item = cartService.addItemRedis(user.customerId(), request.cartId(), request.itemId());
+        CartItem item = cartService.addItemRedis_v1(user.customerId(), request.cartId(), request.itemId());
         return new CartItemResponse(item.getCartId(), item.getSkuId());
     }
 
-    @GetMapping("/get_redis")
+    @PostMapping("/test/v2/redis/add")
+    @ResponseStatus(HttpStatus.OK)
+    public CartItemResponse add_redis_test_v2(@AuthenticationPrincipal AppUser user,
+                                      @Valid @RequestBody RedisAddItemRequest request) {
+        CartItem item = cartService.addItemRedis_v2(user.customerId(), request.cartId(), request.itemId());
+        return new CartItemResponse(item.getCartId(), item.getSkuId());
+    }
+
+
+    public record CartLineResponse(UUID itemId, long quantity, BigDecimal price, BigDecimal lineTotal) {}
+
+    public record CartProcessedResponse(UUID cartId, List<CartLineResponse> items, BigDecimal total) {}
+    // -- Version 1.0 MVP --
+    @PostMapping("/v1/redis/update")
+    @ResponseStatus(HttpStatus.OK)
+    public CartItemResponse update_redis(@AuthenticationPrincipal AppUser user,
+                                         @Valid @RequestBody RedisAddItemRequest request) {
+        CartItem item = cartService.updateItemRedis_v1(user.customerId(), request.cartId(), request.itemId(),request.quantity());
+        return new CartItemResponse(item.getCartId(), item.getSkuId());
+    }
+
+    @GetMapping("/v1/redis/get")
     @ResponseStatus(HttpStatus.OK)
     public CartProcessedResponse get_redis(@AuthenticationPrincipal AppUser user,
                                            @RequestHeader("X-Cart-Id") @NotNull UUID cartId) {
@@ -78,7 +99,5 @@ public class CartController {
 
         return new CartProcessedResponse(cartId, items, total);
     }
-    public record CartLineResponse(UUID itemId, long quantity, BigDecimal price, BigDecimal lineTotal) {}
 
-    public record CartProcessedResponse(UUID cartId, List<CartLineResponse> items, BigDecimal total) {}
 }
